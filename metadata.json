@@ -1,0 +1,6 @@
+{
+  "name": "航海霸業 — 無敵艦隊 3D 大航海冒險",
+  "description": "3D 體素風格地中海大航海貿易與海戰冒險遊戲，支援無敵艦隊 V 字編隊護航與純代碼 Web Audio 航海音效。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
