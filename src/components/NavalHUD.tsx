@@ -16,6 +16,7 @@ import {
   Volume2,
   VolumeX,
   Wrench,
+  RefreshCw,
 } from "lucide-react";
 import {
   ESCORT_COSTS,
@@ -39,6 +40,7 @@ interface NavalHUDProps {
   dockCollapsed: boolean;
   logs: LogEntry[];
   onToggleSound: () => void;
+  onNewGame?: () => void;
   onToggleDock: () => void;
   onResetCamera: () => void;
   onCycleWeather: () => void;
@@ -57,6 +59,7 @@ export const NavalHUD: React.FC<NavalHUDProps> = ({
   dockCollapsed,
   logs,
   onToggleSound,
+  onNewGame,
   onToggleDock,
   onResetCamera,
   onCycleWeather,
@@ -188,6 +191,18 @@ export const NavalHUD: React.FC<NavalHUDProps> = ({
             {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             <span>{soundEnabled ? "航海音效：開啟" : "航海音效：靜音"}</span>
           </button>
+
+          {onNewGame && (
+            <button
+              type="button"
+              onClick={onNewGame}
+              title="重新開始（清除存檔）"
+              className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-[#6c7580] bg-[#1e222a]/95 px-3.5 py-2 text-xs font-bold text-[#a8b2bd] shadow-md transition-colors hover:text-[#f6ebd4] focus-visible:outline-2 focus-visible:outline-[#f4d36a]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>重新開始</span>
+            </button>
+          )}
         </div>
       </header>
 

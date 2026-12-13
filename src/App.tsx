@@ -20,6 +20,7 @@ import {
   getFleetSize,
   getTotalFirepower,
 } from "./types/game";
+import { readSave, writeSave, clearSave, startAutoSave, showSaveToast } from "./saveGame";
 
 const INITIAL_STATE: GameState = {
   mode: "DOCKED",
@@ -40,13 +41,23 @@ const INITIAL_STATE: GameState = {
   upgradeLevels: { cargo: 0, cannon: 0, sailor: 0 },
 };
 
+// 本機存檔：回到港口時的金幣、聲望、船隊、升級與貨艙（只在停泊港口時存檔）
+const SAVE_KEY = "maritime-hegemony-save-v1";
+let savingDisabled = false;
+const savedState: GameState | null = (() => {
+  const s = readSave<{ v: 1; state: GameState }>(SAVE_KEY);
+  if (!s || s.v !== 1 || !s.state) return null;
+  return { ...INITIAL_STATE, ...s.state, mode: "DOCKED", voyageLootGold: 0, voyageTreasures: 0, lastEventType: null };
+})();
+const START_STATE: GameState = savedState ?? INITIAL_STATE;
+
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<NavalSceneController | null>(null);
   const soundRef = useRef<NavalSoundManager | null>(null);
 
-  const [gameState, setGameState] = useState<GameState>(INITIAL_STATE);
-  const gameStateRef = useRef<GameState>(INITIAL_STATE);
+  const [gameState, setGameState] = useState<GameState>(START_STATE);
+  const gameStateRef = useRef<GameState>(START_STATE);
 
   const [cooldownSec, setCooldownSec] = useState<number>(8);
   const [timePhase, setTimePhase] = useState<TimePhase>("Day");
@@ -219,6 +230,18 @@ export default function App() {
     });
     sceneRef.current = controller;
 
+    // 讀取存檔：重新編入護衛艦、天氣
+    if (savedState) {
+      if (savedState.escortsCount > 0) controller.syncEscortCount(savedState.escortsCount);
+      controller.setWeather(savedState.weather);
+      showSaveToast(`已讀取上次的進度（金幣 ${savedState.gold} G）`);
+    }
+    const stopAutoSave = startAutoSave(() => {
+      const st = gameStateRef.current;
+      if (savingDisabled || st.mode !== "DOCKED") return;
+      writeSave(SAVE_KEY, { v: 1, state: st });
+    });
+
     const unlockOnce = () => sound.unlock();
     window.addEventListener("pointerdown", unlockOnce, { once: true });
     window.addEventListener("keydown", unlockOnce, { once: true });
@@ -231,6 +254,7 @@ export default function App() {
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      stopAutoSave();
       window.removeEventListener("pointerdown", unlockOnce);
       window.removeEventListener("keydown", unlockOnce);
       window.removeEventListener("keydown", handleKeyDown);
@@ -615,6 +639,12 @@ export default function App() {
         onToggleSound={handleToggleSound}
         onToggleDock={() => setDockCollapsed((c) => !c)}
         onResetCamera={() => sceneRef.current?.resetCameraView()}
+        onNewGame={() => {
+          if (!window.confirm("確定要重新開始嗎？金幣、船隊與升級都會清除。")) return;
+          savingDisabled = true;
+          clearSave(SAVE_KEY);
+          window.location.reload();
+        }}
         onCycleWeather={handleCycleWeather}
         onCycleTimePhase={handleCycleTimePhase}
         onOpenTrade={() => {
